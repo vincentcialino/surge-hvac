@@ -64,6 +64,10 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
 .sb-pulse{display:flex;align-items:center;gap:6px;margin-top:10px;font-family:var(--mono);font-size:9px;color:var(--green);letter-spacing:.1em;}
 .sb-pulse::before{content:'';width:6px;height:6px;background:var(--green);border-radius:50%;animation:pulse 2s infinite;}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.sb-logout{margin-left:auto;background:transparent;border:1px solid var(--border);color:var(--text3);font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;padding:5px 7px;cursor:pointer;transition:color .15s,border-color .15s,transform .15s;}
+.sb-logout:hover{color:var(--amber);border-color:var(--amber-border);}
+.sb-logout:focus-visible{outline:2px solid var(--amber);outline-offset:2px;color:var(--amber);}
+.sb-logout:active{transform:scale(.96);}
 
 /* TOPBAR */
 .topbar-title{font-family:var(--display);font-size:20px;letter-spacing:.06em;color:var(--text);}
@@ -321,6 +325,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
           <div class="sb-user-name" id="sb-user-name">Loading...</div>
           <div class="sb-user-role" id="sb-user-role">Owner</div>
         </div>
+        <button class="sb-logout" type="button" onclick="logout()" title="Log out">Log out</button>
       </div>
       <div class="sb-pulse">LEAD ENGINE ACTIVE</div>
     </div>
@@ -623,6 +628,7 @@ async function apiFetch(path, opts={}) {
       headers: {'Content-Type':'application/json'},
       ...opts
     });
+    if (res.status === 401) { location.href = '/login'; return null; }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return await res.json();
   } catch(e) {
@@ -890,6 +896,7 @@ async function updateStatus(id, sel) {
 async function deleteLead(id, btn) {
   if (!confirm('Delete this lead? This cannot be undone.')) return;
   const res = await fetch(API + '/leads/' + id, { method: 'DELETE' });
+  if (res.status === 401) { location.href = '/login'; return; }
   if (res.ok) {
     renderLeadsTable();
     // Refresh sidebar badge
@@ -1191,6 +1198,12 @@ function toggleInt(btn, name) {
   if(item) { item.connected = !item.connected; renderSettings(); }
 }
 
+// ── AUTH ──────────────────────────────────────────────────────────
+async function logout() {
+  try { await fetch('/auth/logout', { method: 'POST' }); } catch(e) {}
+  location.href = '/login';
+}
+
 // ── WEBSOCKET ─────────────────────────────────────────────────────
 function initWebSocket() {
   let ws;
@@ -1248,7 +1261,9 @@ function initWebSocket() {
       }
     });
 
-    ws.addEventListener('close', () => {
+    ws.addEventListener('close', (evt) => {
+      // 4401 = not logged in (or logged out elsewhere)
+      if (evt.code === 4401) { location.href = '/login'; return; }
       // Reconnect after 5s on disconnect
       setTimeout(connect, 5000);
     });
