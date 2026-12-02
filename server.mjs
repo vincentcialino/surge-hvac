@@ -534,7 +534,19 @@ app.get('/api/settings', async (req, res) => {
     email:        s.email        || '',
     timezone:     s.timezone     || 'America/Chicago (CST)',
     plan:         s.plan         || 'Pro',
+    service_areas: (s.service_areas || '').split(',').filter(Boolean),
   });
+});
+
+// Service areas: the zip codes this company serves, stored as "75034,75023".
+app.put('/api/settings/service-areas', async (req, res) => {
+  const list = Array.isArray(req.body.zips) ? req.body.zips : [];
+  const zips = [...new Set(list.map(z => String(z).trim()).filter(z => /^\d{5}$/.test(z)))].slice(0, 200);
+  await pool.query(`
+    INSERT INTO company_settings (company_id, key, value) VALUES ($1, 'service_areas', $2)
+    ON CONFLICT (company_id, key) DO UPDATE SET value = $2
+  `, [req.user.companyId, zips.join(',')]);
+  res.json({ zips });
 });
 
 app.post('/api/settings', async (req, res) => {

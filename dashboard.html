@@ -202,8 +202,10 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
 .lead-source{font-family:var(--mono);font-size:10px;color:var(--text2);}
 .lead-time{font-family:var(--mono);font-size:10px;color:var(--text3);}
 .lead-actions{display:flex;gap:4px;}
-.action-btn{width:26px;height:26px;background:var(--s3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:11px;color:var(--text2);transition:all .15s;}
+.action-btn{width:26px;height:26px;background:var(--s3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:11px;color:var(--text2);text-decoration:none;transition:transform .15s cubic-bezier(.34,1.56,.64,1);}
 .action-btn:hover{border-color:var(--amber-border);color:var(--amber);}
+.action-btn:focus-visible{outline:2px solid var(--amber);outline-offset:2px;}
+.action-btn:active{transform:scale(.92);}
 .status-select{background:transparent;border:none;font-family:var(--mono);font-size:9px;letter-spacing:.08em;cursor:pointer;color:inherit;outline:none;}
 
 /* CAMPAIGNS */
@@ -300,6 +302,8 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
 .zip-tag{background:var(--s3);border:1px solid var(--border);padding:4px 8px;font-family:var(--mono);font-size:10px;color:var(--text2);display:flex;align-items:center;gap:6px;}
 .zip-remove{cursor:pointer;color:var(--text3);font-size:12px;transition:color .15s;}
 .zip-remove:hover{color:var(--red);}
+.zip-remove:focus-visible{outline:2px solid var(--amber);outline-offset:2px;color:var(--red);}
+.zip-remove:active{opacity:.6;}
 .integration-list{display:flex;flex-direction:column;gap:8px;}
 .integration-item{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--s2);border:1px solid var(--border);}
 .int-name{font-family:var(--body);font-size:15px;font-weight:600;flex:1;}
@@ -326,7 +330,6 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
       <div class="sb-item active" onclick="navigate('dashboard')"><span class="icon">▦</span> Dashboard</div>
       <div class="sb-item" onclick="navigate('leads')"><span class="icon">◈</span> Leads <span class="sb-badge" id="sb-new-count" style="display:none">0</span></div>
       <div class="sb-item" onclick="navigate('campaigns')"><span class="icon">◎</span> Campaigns</div>
-      <div class="sb-item" onclick="navigate('automation')"><span class="icon">⟳</span> Automation</div>
     </div>
     <div class="sb-section">
       <div class="sb-label">Reporting</div>
@@ -478,18 +481,6 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
         <div class="campaigns-grid" id="campaigns-grid"></div>
       </div>
 
-      <!-- AUTOMATION -->
-      <div id="page-automation" class="page">
-        <div class="page-header" style="display:flex;align-items:flex-end;justify-content:space-between">
-          <div>
-            <div class="page-title">AUTOMATION</div>
-            <div class="page-sub">FOLLOW-UP SEQUENCES — RUNNING 24/7</div>
-          </div>
-          <button class="btn btn-primary">+ New Sequence</button>
-        </div>
-        <div class="auto-grid" id="auto-grid"></div>
-      </div>
-
       <!-- ANALYTICS -->
       <div id="page-analytics" class="page">
         <div class="analytics-header">
@@ -534,7 +525,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
       <div id="page-settings" class="page">
         <div class="page-header">
           <div class="page-title">SETTINGS</div>
-          <div class="page-sub">ACCOUNT, SERVICE AREAS & INTEGRATIONS</div>
+          <div class="page-sub">ACCOUNT, INTAKE LINK & SERVICE AREAS</div>
         </div>
         <div class="settings-grid">
           <div>
@@ -557,23 +548,6 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
                 <span id="settings-saved" style="font-family:var(--mono);font-size:10px;color:var(--green);display:none;letter-spacing:.1em;">✓ SAVED</span>
               </div>
             </div>
-            <div class="settings-card">
-              <div class="settings-title">NOTIFICATIONS</div>
-              <div style="display:flex;flex-direction:column;gap:12px;" id="notif-settings">
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);">
-                  <div><div style="font-family:var(--body);font-size:14px;font-weight:600;">New lead alert (SMS)</div><div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:2px;">Receive SMS for every new lead</div></div>
-                  <div class="toggle on" onclick="this.classList.toggle('on')"></div>
-                </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);">
-                  <div><div style="font-family:var(--body);font-size:14px;font-weight:600;">Daily summary email</div><div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:2px;">8am digest of previous day</div></div>
-                  <div class="toggle on" onclick="this.classList.toggle('on')"></div>
-                </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;">
-                  <div><div style="font-family:var(--body);font-size:14px;font-weight:600;">High intent alert (≥90)</div><div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:2px;">Instant push for hot leads</div></div>
-                  <div class="toggle on" onclick="this.classList.toggle('on')"></div>
-                </div>
-              </div>
-            </div>
           </div>
           <div>
             <div class="settings-card" style="margin-bottom:24px;">
@@ -586,17 +560,15 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
             </div>
             <div class="settings-card" style="margin-bottom:24px;">
               <div class="settings-title">SERVICE AREAS</div>
+              <div class="hint">The zip codes you serve. Saved automatically.</div>
               <div class="zip-list" id="zip-list"></div>
               <div style="display:flex;gap:8px;">
-                <input class="form-input" placeholder="Add zip code..." id="zip-input" style="flex:1;" onkeydown="if(event.key==='Enter')addZip()" />
-                <button class="btn btn-primary btn-sm" onclick="addZip()">Add</button>
+                <input class="form-input" placeholder="Add zip code..." id="zip-input" style="flex:1;" inputmode="numeric" maxlength="5" aria-label="Zip code" onkeydown="if(event.key==='Enter')addZip()" />
+                <button class="btn btn-primary btn-sm" type="button" onclick="addZip()">Add</button>
               </div>
+              <div class="form-msg" id="zip-msg" role="status" style="margin-top:8px;"></div>
             </div>
             <div class="settings-card">
-              <div class="settings-title">INTEGRATIONS</div>
-              <div class="integration-list" id="integrations-list"></div>
-            </div>
-            <div class="settings-card" style="margin-top:24px;">
               <div class="settings-title">PASSWORD</div>
               <div class="hint" id="pw-account">Signed in as —</div>
               <div class="form-group"><label class="form-label" for="pw-current">Current password</label><input class="form-input" id="pw-current" type="password" autocomplete="current-password" /></div>
@@ -661,39 +633,6 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
 const LEADS = [];
 const CAMPAIGNS = [];
 
-const SEQUENCES = [
-  {id:1,name:'Emergency AC — Hot Lead',trigger:'New lead: service = Emergency AC or intent ≥ 90',active:true,leads:147,booked:89,steps:[
-    {type:'sms',delay:'Immediately',label:'SMS #1'},
-    {type:'wait',delay:'30 min',label:'Wait'},
-    {type:'sms',delay:'+30 min',label:'SMS #2'},
-    {type:'wait',delay:'2 hrs',label:'Wait'},
-    {type:'email',delay:'+2 hrs',label:'Email'},
-    {type:'wait',delay:'24 hrs',label:'Wait'},
-    {type:'sms',delay:'+24 hrs',label:'SMS #3'},
-  ]},
-  {id:2,name:'Standard Lead Nurture',trigger:'All new leads, intent < 90',active:true,leads:203,booked:67,steps:[
-    {type:'sms',delay:'Immediately',label:'SMS #1'},
-    {type:'wait',delay:'1 hr',label:'Wait'},
-    {type:'email',delay:'+1 hr',label:'Email #1'},
-    {type:'wait',delay:'1 day',label:'Wait'},
-    {type:'sms',delay:'+1 day',label:'SMS #2'},
-    {type:'wait',delay:'3 days',label:'Wait'},
-    {type:'sms',delay:'+3 days',label:'Final SMS'},
-  ]},
-  {id:3,name:'Post-Service Review Request',trigger:'Lead status → Closed (job complete)',active:true,leads:89,booked:71,steps:[
-    {type:'wait',delay:'2 hrs',label:'Wait'},
-    {type:'sms',delay:'+2 hrs',label:'Review SMS'},
-    {type:'wait',delay:'3 days',label:'Wait'},
-    {type:'email',delay:'+3 days',label:'Follow-up'},
-  ]},
-];
-
-const ZIPS = ['75034','75023','75070','75013','75201','75024','75035','75025'];
-const INTEGRATIONS = [
-  {name:'ServiceTitan',connected:true},{name:'Housecall Pro',connected:false},
-  {name:'FieldEdge',connected:false},{name:'Google Business',connected:true},
-  {name:'Twilio (SMS)',connected:true},{name:'Mailchimp',connected:false},
-];
 
 // ── STATE ─────────────────────────────────────────────────────────
 let state = { page:'dashboard', leadsFilter:'all', chartInstances:{} };
@@ -730,14 +669,13 @@ function navigate(page) {
   document.querySelectorAll('.sb-item').forEach(i => {
     if(i.getAttribute('onclick') && i.getAttribute('onclick').includes("'"+page+"'")) i.classList.add('active');
   });
-  const titles = {dashboard:'DASHBOARD',leads:'LEADS',campaigns:'CAMPAIGNS',automation:'AUTOMATION',analytics:'ANALYTICS',settings:'SETTINGS',clients:'CLIENTS'};
-  const paths = {dashboard:'surge / overview',leads:'surge / leads',campaigns:'surge / campaigns',automation:'surge / automation',analytics:'surge / analytics',settings:'surge / settings',clients:'surge / clients'};
+  const titles = {dashboard:'DASHBOARD',leads:'LEADS',campaigns:'CAMPAIGNS',analytics:'ANALYTICS',settings:'SETTINGS',clients:'CLIENTS'};
+  const paths = {dashboard:'surge / overview',leads:'surge / leads',campaigns:'surge / campaigns',analytics:'surge / analytics',settings:'surge / settings',clients:'surge / clients'};
   document.getElementById('topbar-title').textContent = titles[page];
   document.getElementById('topbar-path').textContent = paths[page];
   state.page = page;
   if(page==='leads') renderLeadsTable();
   if(page==='campaigns') renderCampaigns();
-  if(page==='automation') renderAutomation();
   if(page==='analytics') { setTimeout(renderAnalytics, 50); }
   if(page==='settings') renderSettings();
   if(page==='clients') renderClients();
@@ -943,9 +881,9 @@ async function renderLeadsTable() {
       <td style="font-family:var(--mono);font-size:11px;color:var(--green)">$${value.toLocaleString()}</td>
       <td>
         <div class="lead-actions">
-          <div class="action-btn" title="Call">📞</div>
-          <div class="action-btn" title="SMS">💬</div>
-          <div class="action-btn" title="Email">✉</div>
+          ${l.phone ? `<a class="action-btn" title="Call" aria-label="Call ${esc(l.name)}" href="tel:${esc(String(l.phone).replace(/[^\d+]/g,''))}">📞</a>
+          <a class="action-btn" title="Text" aria-label="Text ${esc(l.name)}" href="sms:${esc(String(l.phone).replace(/[^\d+]/g,''))}">💬</a>` : ''}
+          ${l.email ? `<a class="action-btn" title="Email" aria-label="Email ${esc(l.name)}" href="mailto:${esc(l.email)}">✉</a>` : ''}
           <div class="action-btn" title="Delete" onclick="deleteLead(${Number(l.id)},this)" style="border-color:rgba(248,113,113,0.3);color:var(--red);">✕</div>
         </div>
       </td>
@@ -1078,46 +1016,6 @@ async function toggleCamp(id, el) {
   });
 }
 
-// ── AUTOMATION ────────────────────────────────────────────────────
-const STEP_ICONS = {sms:'💬',email:'✉',wait:'⏳'};
-function renderAutomation() {
-  document.getElementById('auto-grid').innerHTML = SEQUENCES.map(s=>`
-    <div class="seq-card">
-      <div class="seq-header" onclick="toggleSeq(${s.id},this)">
-        <div class="seq-icon">${s.active?'⚡':'⏸'}</div>
-        <div class="seq-info">
-          <div class="seq-name">${s.name}</div>
-          <div class="seq-trigger">${s.trigger}</div>
-        </div>
-        <div class="seq-stats">
-          <div class="seq-stat"><div class="seq-stat-val">${s.leads}</div><div class="seq-stat-label">ENROLLED</div></div>
-          <div class="seq-stat"><div class="seq-stat-val" style="color:var(--green)">${s.booked}</div><div class="seq-stat-label">BOOKED</div></div>
-          <div class="seq-stat"><div class="seq-stat-val" style="color:var(--amber)">${Math.round(s.booked/s.leads*100)}%</div><div class="seq-stat-label">CONV</div></div>
-        </div>
-        <span class="badge badge-${s.active?'active':'paused'}" style="margin-left:16px">${s.active?'Active':'Paused'}</span>
-        <span class="seq-chevron" style="margin-left:12px">▼</span>
-      </div>
-      <div class="seq-body" id="seq-body-${s.id}">
-        ${s.steps.map(step=>`
-          <div class="seq-step">
-            <div class="step-node">
-              <div class="step-icon-wrap ${step.type}">${STEP_ICONS[step.type]||'•'}</div>
-              <div class="step-type">${step.type}</div>
-              <div class="step-delay">${step.delay}</div>
-            </div>
-          </div>`).join('')}
-      </div>
-    </div>`).join('');
-}
-
-function toggleSeq(id, header) {
-  const body = document.getElementById('seq-body-'+id);
-  const chevron = header.querySelector('.seq-chevron');
-  body.classList.toggle('open');
-  chevron.classList.toggle('open');
-  header.classList.toggle('open');
-}
-
 // ── ANALYTICS ─────────────────────────────────────────────────────
 async function renderAnalytics() {
   const [trendData, allLeads] = await Promise.all([
@@ -1226,7 +1124,7 @@ function setDateRange(range, el) {
 }
 
 // ── SETTINGS ─────────────────────────────────────────────────────
-let zips = [...ZIPS];
+let zips = [];
 
 async function renderSettings() {
   // Load real settings from API
@@ -1243,18 +1141,24 @@ async function renderSettings() {
     }
   }
 
-  // Zip list
-  const zipList = document.getElementById('zip-list');
-  zipList.innerHTML = zips.map(z=>`<div class="zip-tag">${z}<span class="zip-remove" onclick="removeZip('${z}')">✕</span></div>`).join('');
+  zips = Array.isArray(s.service_areas) ? s.service_areas : [];
+  renderZips();
+}
 
-  // Integrations
-  document.getElementById('integrations-list').innerHTML = INTEGRATIONS.map(i=>`
-    <div class="integration-item">
-      <div style="width:28px;height:28px;background:var(--s3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;">⚡</div>
-      <div class="int-name">${i.name}</div>
-      <div class="int-status ${i.connected?'connected':'disconnected'}">${i.connected?'● CONNECTED':'○ NOT CONNECTED'}</div>
-      <button class="btn btn-sm ${i.connected?'btn-danger':'btn-ghost'}" onclick="toggleInt(this,'${i.name}')">${i.connected?'Disconnect':'Connect'}</button>
-    </div>`).join('');
+function renderZips() {
+  const zipList = document.getElementById('zip-list');
+  zipList.innerHTML = zips.length
+    ? zips.map(z=>`<div class="zip-tag">${esc(z)}<span class="zip-remove" role="button" tabindex="0" aria-label="Remove ${esc(z)}" onclick="removeZip('${esc(z)}')" onkeydown="if(event.key==='Enter')removeZip('${esc(z)}')">✕</span></div>`).join('')
+    : '<div class="hint" style="margin:0;">No zip codes yet.</div>';
+}
+
+async function saveZips(next) {
+  const { ok, data } = await sendJSON('/settings/service-areas', 'PUT', { zips: next });
+  if (!ok) return setMsg('zip-msg', data.error || 'Could not save. Try again.', false);
+  zips = data.zips;
+  renderZips();
+  setMsg('zip-msg', '✓ SAVED', true);
+  setTimeout(() => setMsg('zip-msg', '', true), 1500);
 }
 
 async function saveSettings() {
@@ -1276,13 +1180,12 @@ async function saveSettings() {
 function addZip() {
   const inp = document.getElementById('zip-input');
   const z = inp.value.trim();
-  if(z && !zips.includes(z)) { zips.push(z); inp.value=''; renderSettings(); }
+  if (!/^\d{5}$/.test(z)) return setMsg('zip-msg', 'Enter a 5-digit zip code.', false);
+  if (zips.includes(z)) return setMsg('zip-msg', z + ' is already in your list.', false);
+  inp.value = '';
+  saveZips([...zips, z]);
 }
-function removeZip(z) { zips = zips.filter(x=>x!==z); renderSettings(); }
-function toggleInt(btn, name) {
-  const item = INTEGRATIONS.find(i=>i.name===name);
-  if(item) { item.connected = !item.connected; renderSettings(); }
-}
+function removeZip(z) { saveZips(zips.filter(x=>x!==z)); }
 
 // ── ACCOUNT, INTAKE LINK & CLIENTS ────────────────────────────────
 let me = null;
