@@ -111,7 +111,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
 .card{background:var(--s1);border:1px solid var(--border);}
 .card-title{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--text3);margin-bottom:12px;}
 
-.btn{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:8px 16px;cursor:pointer;border:none;transition:all .15s;}
+.btn{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:8px 16px;cursor:pointer;border:none;text-decoration:none;transition:transform .15s cubic-bezier(.34,1.56,.64,1);}
 .btn-primary{background:var(--amber);color:#000;font-weight:600;}
 .btn-primary:hover{background:#FF8C3A;}
 .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text2);}
@@ -435,9 +435,12 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
 
       <!-- LEADS -->
       <div id="page-leads" class="page">
-        <div class="page-header">
-          <div class="page-title">LEADS</div>
-          <div class="page-sub">ALL CAPTURED LEADS — FILTER, MANAGE, CONVERT</div>
+        <div class="page-header" style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap">
+          <div>
+            <div class="page-title">LEADS</div>
+            <div class="page-sub">ALL CAPTURED LEADS — FILTER, MANAGE, CONVERT</div>
+          </div>
+          <a class="btn btn-ghost" href="/api/leads/export" download title="Download every lead as a spreadsheet (CSV) for Excel or Google Sheets">↓ Export to spreadsheet</a>
         </div>
         <div class="leads-filters">
           <div class="filter-tab active" onclick="filterLeads('all',this)">All</div>

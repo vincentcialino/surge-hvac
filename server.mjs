@@ -434,6 +434,43 @@ async function dailyCounts(companyId, days) {
   `, [companyId, cutoff]);
 }
 
+// Download all of this company's leads as a spreadsheet (CSV, opens in Excel / Google Sheets).
+app.get('/api/leads/export', async (req, res) => {
+  const cid = req.user.companyId;
+  const [leads, company, tzRow] = await Promise.all([
+    q('SELECT * FROM leads WHERE company_id = $1 ORDER BY created_at DESC', [cid]),
+    q1('SELECT slug FROM companies WHERE id = $1', [cid]),
+    q1("SELECT value FROM company_settings WHERE company_id = $1 AND key = 'timezone'", [cid]),
+  ]);
+
+  // Settings store e.g. "America/Chicago (CST)"; use the IANA part for dates.
+  let timeZone = String(tzRow?.value || 'America/Chicago').split(' ')[0];
+  try { new Intl.DateTimeFormat('en-US', { timeZone }); } catch { timeZone = 'America/Chicago'; }
+  const fmtDate = d => d ? new Intl.DateTimeFormat('en-CA', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
+  }).format(new Date(d)).replace(',', '') : '';
+
+  // Quote every cell. Text starting with = + - @ is prefixed with ' so a
+  // spreadsheet never runs it as a formula (lead fields come from a public form).
+  const cell = v => {
+    let s = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
+  const header = ['Lead #', 'Received', 'Name', 'Phone', 'Email', 'Service', 'City / Area', 'Zip',
+                  'Urgency (0-100)', 'Status', 'Source', 'Est. Value ($)', 'Notes'];
+  const rows = leads.map(l => [l.id, fmtDate(l.created_at), l.name, l.phone, l.email, l.service, l.area, l.zip,
+                               l.intent, l.status, l.source, l.value, l.notes]);
+  const csv = '﻿' + [header, ...rows].map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
+
+  const today = new Date().toLocaleDateString('en-CA', { timeZone });
+  const slug = String(company?.slug || 'leads').replace(/[^a-z0-9-]/gi, '');
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="surge-leads-${slug}-${today}.csv"`);
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(csv);
+});
+
 app.get('/api/leads/daily', async (req, res) => {
   res.json(await dailyCounts(req.user.companyId, 7));
 });
