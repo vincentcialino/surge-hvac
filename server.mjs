@@ -623,6 +623,8 @@ function estimateValue(service) {
 const page = file => (_, res) => res.sendFile(path.join(__dirname, file));
 app.get('/',       page('index.html'));
 app.get('/intake', page('intake.html'));
+app.get('/privacy', page('privacy.html'));
+app.get('/terms',   page('terms.html'));
 app.get('/intake/:slug', async (req, res) => {
   const c = await q1('SELECT 1 FROM companies WHERE slug = $1', [req.params.slug]);
   if (!c) return res.status(404).send('This request form link is not valid.');
@@ -635,7 +637,7 @@ app.get('/login', async (req, res) => {
 });
 
 // Old .html links keep working (query string kept, e.g. intake.html?src=...)
-for (const name of ['index', 'intake', 'dashboard', 'login']) {
+for (const name of ['index', 'intake', 'dashboard', 'login', 'privacy', 'terms']) {
   app.get(`/${name}.html`, (req, res) => {
     const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
     res.redirect(301, (name === 'index' ? '/' : `/${name}`) + qs);

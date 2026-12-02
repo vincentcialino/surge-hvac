@@ -684,6 +684,10 @@
     .price-card:hover { border-color: rgba(249,115,22,0.2); }
 
     nav .btn-ghost, nav .btn-primary { white-space: nowrap; }
+    .cta-mail { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; transition: opacity .2s; }
+    .cta-mail:hover { opacity: .8; }
+    .cta-mail:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+    .cta-mail:active { opacity: .6; }
 
     .price-card.featured {
       border-color: var(--amber);
@@ -1213,10 +1217,11 @@
         <h2 class="cta-title fade-up">START YOUR<br/><span class="accent">LEAD ENGINE</span><br/>TODAY.</h2>
         <p class="cta-sub fade-up">
           Your dashboard and request form are ready the same day.<br/>
-          No agency fees. No shared leads. Yours exclusively.
+          No agency fees. No shared leads. Yours exclusively.<br/>
+          Or email us at <a href="mailto:vincie.cialino@gmail.com" class="cta-mail">vincie.cialino@gmail.com</a>
         </p>
         <div class="cta-actions fade-up">
-          <a href="#" class="btn-primary-lg">
+          <a href="mailto:vincie.cialino@gmail.com?subject=SURGE%20demo%20request&body=Hi%2C%20I%27d%20like%20to%20book%20a%20SURGE%20demo.%0A%0ACompany%20name%3A%20%0APhone%3A%20%0ABest%20time%20to%20call%3A%20" class="btn-primary-lg">
             Book a Demo Call
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
           </a>
@@ -1257,8 +1262,8 @@
         <div class="footer-col">
           <h4>Legal</h4>
           <ul class="footer-links">
-            <li><a href="#">Privacy Policy</a></li>
-            <li><a href="#">Terms of Service</a></li>
+            <li><a href="/privacy">Privacy Policy</a></li>
+            <li><a href="/terms">Terms of Service</a></li>
           </ul>
         </div>
       </div>

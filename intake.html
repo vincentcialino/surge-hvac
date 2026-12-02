@@ -36,6 +36,10 @@ select option{background:var(--s2);}
 .trust{display:flex;gap:20px;justify-content:center;margin-top:24px;flex-wrap:wrap;}
 .trust-item{font-family:var(--mono);font-size:10px;color:var(--text2);display:flex;align-items:center;gap:6px;}
 .trust-item::before{content:'✓';color:var(--amber);}
+.consent{font-family:var(--mono);font-size:10px;line-height:1.7;color:var(--text2);margin-top:12px;letter-spacing:.02em;}
+.consent a{color:var(--amber);text-decoration:underline;text-underline-offset:2px;}
+.consent a:hover{color:#FF8C3A;}
+.consent a:focus-visible{outline:2px solid var(--amber);outline-offset:2px;}
 .error-msg{font-family:var(--mono);font-size:10px;color:#F87171;margin-top:6px;display:none;}
 </style>
 </head>
@@ -43,7 +47,7 @@ select option{background:var(--s2);}
 <div class="card" id="form-card">
   <div class="logo">SURGE<span>.</span></div>
   <h1>GET YOUR FREE<br/><span style="color:var(--amber)">HVAC QUOTE</span></h1>
-  <p class="sub">WE'LL MATCH YOU WITH A LOCAL TECHNICIAN WITHIN 2 HOURS</p>
+  <p class="sub">TELL US WHAT YOU NEED. A LOCAL TECH WILL REACH OUT.</p>
 
   <form id="lead-form">
     <div class="row">
@@ -103,19 +107,20 @@ select option{background:var(--s2);}
     </div>
     <div class="error-msg" id="error-msg">Something went wrong. Please try again.</div>
     <button type="submit" class="btn" id="submit-btn">GET MY FREE QUOTE →</button>
+    <p class="consent">By submitting, you agree that the HVAC company you're requesting service from may contact you by phone, text or email about this request. See our <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
   </form>
 
   <div class="trust">
     <span class="trust-item">No obligation</span>
-    <span class="trust-item">Response within 2 hours</span>
-    <span class="trust-item">Licensed technicians</span>
+    <span class="trust-item">Free quote</span>
+    <span class="trust-item">Info never sold</span>
   </div>
 </div>
 
 <div class="success" id="success-card" style="max-width:520px;width:100%;">
   <h2>YOU'RE IN.</h2>
-  <p>Your request has been received.<br/>A technician will contact you within <span style="color:var(--amber)">2 hours</span>.<br/><br/>Check your phone — we'll send a confirmation text shortly.</p>
-  <div style="margin-top:32px;font-family:var(--mono);font-size:10px;color:var(--text2);">Powered by <span style="color:var(--amber)">SURGE</span> Lead Automation</div>
+  <p>Your request has been received.<br/>A technician will <span style="color:var(--amber)">contact you soon</span><br/>using the phone number you gave us.</p>
+  <div style="margin-top:32px;font-family:var(--mono);font-size:10px;color:var(--text2);">Powered by <span style="color:var(--amber)">SURGE</span></div>
 </div>
 
 <script>
