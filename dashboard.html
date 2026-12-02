@@ -286,6 +286,59 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
 .form-msg{font-family:var(--mono);font-size:10px;letter-spacing:.08em;}
 .form-msg.ok{color:var(--green);}
 .form-msg.err{color:var(--red);}
+.sb-backdrop{display:none;}
+.tb-menu{display:none;width:40px;height:40px;flex-shrink:0;background:var(--s2);border:1px solid var(--border);cursor:pointer;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:transform .15s cubic-bezier(.34,1.56,.64,1);}
+.tb-menu span{display:block;width:16px;height:2px;background:var(--text2);}
+.tb-menu:hover{border-color:var(--amber-border);}
+.tb-menu:hover span{background:var(--amber);}
+.tb-menu:focus-visible{outline:2px solid var(--amber);outline-offset:2px;}
+.tb-menu:active{transform:scale(.92);}
+@media (max-width:820px){
+  .sidebar{position:fixed;top:0;left:0;bottom:0;z-index:2000;width:min(280px,84vw);transform:translateX(-100%);transition:transform .34s cubic-bezier(.32,.72,0,1);box-shadow:16px 0 48px rgba(0,0,0,.55),4px 0 12px rgba(249,115,22,.04);}
+  .sidebar.open{transform:translateX(0);}
+  .sb-backdrop{display:block;position:fixed;inset:0;z-index:1999;background:rgba(0,0,0,.62);opacity:0;pointer-events:none;transition:opacity .25s ease;}
+  .sb-backdrop.open{opacity:1;pointer-events:auto;}
+  .sb-item{padding:14px 20px;font-size:12px;}
+  .tb-menu{display:flex;}
+  .topbar{padding:0 12px;gap:10px;}
+  .tb-search,.topbar-sep,.topbar-path{display:none;}
+  .tb-btn{width:40px;height:40px;}
+  .notif-dropdown{position:fixed;top:60px;left:12px;right:12px;width:auto;}
+  .content{padding:20px 14px 40px;}
+  .page-title{font-size:34px;}
+  .kpi-grid{grid-template-columns:repeat(2,1fr);}
+  .kpi-card{padding:16px;}
+  .kpi-value{font-size:34px;}
+  .dash-row-2{grid-template-columns:1fr;}
+  .campaigns-grid{grid-template-columns:1fr;}
+  .camp-metrics{grid-template-columns:repeat(2,1fr);row-gap:14px;}
+  .analytics-grid,.analytics-row{grid-template-columns:1fr;}
+  .settings-grid{grid-template-columns:1fr;}
+  .data-table{display:block;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;}
+  .data-table td.name{white-space:normal;min-width:110px;}
+  /* Leads: one card per lead instead of a wide table */
+  .leads-table-wrap{background:transparent;border:none;overflow:visible;}
+  .leads-table{min-width:0;}
+  .leads-table thead{display:none;}
+  .leads-table tbody{display:block;}
+  .leads-table tr{display:grid;grid-template-columns:1fr auto;column-gap:12px;row-gap:6px;background:var(--s1);border:1px solid var(--border);padding:14px;margin-bottom:10px;box-shadow:0 6px 18px rgba(0,0,0,.35),0 1px 0 rgba(249,115,22,.04);}
+  .leads-table td{display:block;padding:0;border:none;}
+  .leads-table tr:hover td{background:none;}
+  .leads-table td:nth-child(1){display:none;}
+  .leads-table td:nth-child(2){grid-column:1;grid-row:1;}
+  .leads-table td:nth-child(5){grid-column:2;grid-row:1;justify-self:end;}
+  .leads-table td:nth-child(3){grid-column:1;grid-row:2;}
+  .leads-table td:nth-child(9){grid-column:2;grid-row:2;justify-self:end;}
+  .leads-table td:nth-child(4){grid-column:1;grid-row:3;}
+  .leads-table td:nth-child(8){grid-column:2;grid-row:3;justify-self:end;}
+  .leads-table td:nth-child(6){grid-column:1/-1;grid-row:4;}
+  .leads-table td:nth-child(7){grid-column:1;grid-row:5;align-self:center;margin-top:6px;padding-top:10px;border-top:1px solid var(--border2);}
+  .leads-table td:nth-child(10){grid-column:2;grid-row:5;margin-top:6px;padding-top:10px;border-top:1px solid var(--border2);}
+  .leads-table td[colspan]{display:block;grid-column:1/-1;grid-row:1;margin:0;padding:24px 8px !important;border:none;}
+  .leads-table .lead-name{font-size:17px;}
+  .lead-actions{gap:8px;}
+  .action-btn{width:42px;height:42px;font-size:16px;}
+}
 .clients-layout{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:24px;align-items:start;}
 @media (max-width:1100px){.clients-layout{grid-template-columns:1fr;}}
 .client-result{margin-top:20px;padding:16px;background:var(--s2);border:1px solid var(--amber-border);border-left:3px solid var(--amber);box-shadow:0 8px 24px rgba(249,115,22,0.08);}
@@ -321,7 +374,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
 <div class="app">
 
   <!-- SIDEBAR -->
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
     <div class="sb-logo">
       <span class="sb-logo-text">SURGE<span>.</span></span>
     </div>
@@ -352,10 +405,12 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
       <div class="sb-pulse">LEAD ENGINE ACTIVE</div>
     </div>
   </aside>
+  <div class="sb-backdrop" id="sb-backdrop" onclick="toggleMenu(false)"></div>
 
   <!-- MAIN -->
   <div class="main">
     <header class="topbar">
+      <button class="tb-menu" id="menu-btn" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false" onclick="toggleMenu()"><span></span><span></span><span></span></button>
       <span class="topbar-title" id="topbar-title">DASHBOARD</span>
       <div class="topbar-sep"></div>
       <span class="topbar-path" id="topbar-path">surge / overview</span>
@@ -665,7 +720,17 @@ async function apiFetch(path, opts={}) {
 }
 
 // ── NAVIGATION ────────────────────────────────────────────────────
+function toggleMenu(force) {
+  const sb = document.getElementById('sidebar');
+  const open = typeof force === 'boolean' ? force : !sb.classList.contains('open');
+  sb.classList.toggle('open', open);
+  document.getElementById('sb-backdrop').classList.toggle('open', open);
+  document.getElementById('menu-btn').setAttribute('aria-expanded', String(open));
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleMenu(false); });
+
 function navigate(page) {
+  toggleMenu(false);
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-'+page).classList.add('active');
   document.querySelectorAll('.sb-item').forEach(i => i.classList.remove('active'));
