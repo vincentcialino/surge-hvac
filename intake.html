@@ -137,6 +137,8 @@ document.getElementById('lead-form').addEventListener('submit', async e => {
     zip: fd.get('zip'),
     notes: fd.get('notes'),
     source: new URLSearchParams(location.search).get('src') || 'Web Form',
+    // Which client this request is for: /intake/<company-slug>
+    company: decodeURIComponent(location.pathname.split('/')[2] || '') || undefined,
     intent: fd.get('urgency') === 'emergency' ? 95 : fd.get('urgency') === 'soon' ? 80 : 68,
   };
 

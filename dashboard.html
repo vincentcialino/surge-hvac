@@ -278,6 +278,24 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
 .form-input{width:100%;background:var(--s2);border:1px solid var(--border);padding:9px 12px;font-family:var(--mono);font-size:12px;color:var(--text);letter-spacing:.04em;outline:none;}
 .form-input:focus{border-color:var(--amber-border);}
 .form-select{width:100%;background:var(--s2);border:1px solid var(--border);padding:9px 12px;font-family:var(--mono);font-size:12px;color:var(--text);outline:none;cursor:pointer;}
+.hint{font-family:var(--body);font-size:14px;line-height:1.5;color:var(--text2);margin:-6px 0 14px;}
+.copy-row{display:flex;gap:8px;}
+.copy-row .form-input{flex:1;min-width:0;color:var(--text2);}
+.form-msg{font-family:var(--mono);font-size:10px;letter-spacing:.08em;}
+.form-msg.ok{color:var(--green);}
+.form-msg.err{color:var(--red);}
+.clients-layout{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:24px;align-items:start;}
+@media (max-width:1100px){.clients-layout{grid-template-columns:1fr;}}
+.client-result{margin-top:20px;padding:16px;background:var(--s2);border:1px solid var(--amber-border);border-left:3px solid var(--amber);box-shadow:0 8px 24px rgba(249,115,22,0.08);}
+.client-result-title{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--amber);margin-bottom:14px;}
+.you-tag{font-family:var(--mono);font-size:8px;letter-spacing:.14em;color:var(--amber);border:1px solid var(--amber-border);padding:1px 5px;margin-left:6px;vertical-align:middle;}
+.intake-link{color:var(--text2);text-decoration:none;border-bottom:1px dashed var(--text3);transition:color .15s;}
+.intake-link:hover{color:var(--amber);border-bottom-color:var(--amber);}
+.intake-link:focus-visible{outline:2px solid var(--amber);outline-offset:2px;color:var(--amber);}
+.intake-link:active{opacity:.7;}
+.btn:focus-visible{outline:2px solid var(--amber);outline-offset:2px;}
+.btn:active{transform:scale(.97);}
+.btn[disabled]{opacity:.6;cursor:wait;}
 .zip-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
 .zip-tag{background:var(--s3);border:1px solid var(--border);padding:4px 8px;font-family:var(--mono);font-size:10px;color:var(--text2);display:flex;align-items:center;gap:6px;}
 .zip-remove{cursor:pointer;color:var(--text3);font-size:12px;transition:color .15s;}
@@ -317,6 +335,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
     <div class="sb-section">
       <div class="sb-label">Config</div>
       <div class="sb-item" onclick="navigate('settings')"><span class="icon">⚙</span> Settings</div>
+      <div class="sb-item" onclick="navigate('clients')" id="sb-clients" style="display:none"><span class="icon">◫</span> Clients</div>
     </div>
     <div class="sb-status">
       <div class="sb-user">
@@ -558,6 +577,14 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
           </div>
           <div>
             <div class="settings-card" style="margin-bottom:24px;">
+              <div class="settings-title">YOUR INTAKE LINK</div>
+              <div class="hint">Put this link on your website, Google Business profile and ads. Every request sent through it lands in your Leads.</div>
+              <div class="copy-row">
+                <input class="form-input" id="set-intake-link" readonly value="Loading..." />
+                <button class="btn btn-ghost btn-sm" type="button" onclick="copyField('set-intake-link', this)">Copy</button>
+              </div>
+            </div>
+            <div class="settings-card" style="margin-bottom:24px;">
               <div class="settings-title">SERVICE AREAS</div>
               <div class="zip-list" id="zip-list"></div>
               <div style="display:flex;gap:8px;">
@@ -568,6 +595,58 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
             <div class="settings-card">
               <div class="settings-title">INTEGRATIONS</div>
               <div class="integration-list" id="integrations-list"></div>
+            </div>
+            <div class="settings-card" style="margin-top:24px;">
+              <div class="settings-title">PASSWORD</div>
+              <div class="hint" id="pw-account">Signed in as —</div>
+              <div class="form-group"><label class="form-label" for="pw-current">Current password</label><input class="form-input" id="pw-current" type="password" autocomplete="current-password" /></div>
+              <div class="form-group"><label class="form-label" for="pw-next">New password (12+ characters)</label><input class="form-input" id="pw-next" type="password" autocomplete="new-password" /></div>
+              <div style="display:flex;align-items:center;gap:12px;margin-top:8px;">
+                <button class="btn btn-primary" type="button" onclick="changePassword(this)">Change Password</button>
+                <span class="form-msg" id="pw-msg" role="status"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CLIENTS (admin only) -->
+      <div id="page-clients" class="page">
+        <div class="page-header">
+          <div class="page-title">CLIENTS</div>
+          <div class="page-sub">EACH CLIENT ONLY SEES THEIR OWN LEADS, CAMPAIGNS & SETTINGS</div>
+        </div>
+        <div class="clients-layout">
+          <div class="settings-card">
+            <div class="settings-title">ADD CLIENT</div>
+            <div class="hint">Creates the client's company and their owner login. You'll get a temporary password to give them. They can change it in Settings.</div>
+            <form id="client-form" onsubmit="createClient(event)">
+              <div class="form-group"><label class="form-label" for="client-name">Company name</label><input class="form-input" id="client-name" placeholder="Acme Heating & Air" required /></div>
+              <div class="form-group"><label class="form-label" for="client-email">Owner email</label><input class="form-input" id="client-email" type="email" placeholder="owner@acmehvac.com" required /></div>
+              <div style="display:flex;align-items:center;gap:12px;margin-top:8px;">
+                <button class="btn btn-primary" type="submit" id="client-submit">Create Client</button>
+                <span class="form-msg" id="client-msg" role="status"></span>
+              </div>
+            </form>
+            <div class="client-result" id="client-result" hidden>
+              <div class="client-result-title">✓ CLIENT CREATED. Send them these details.</div>
+              <div class="form-group"><label class="form-label">Login page</label>
+                <div class="copy-row"><input class="form-input" id="cr-login" readonly /><button class="btn btn-ghost btn-sm" type="button" onclick="copyField('cr-login', this)">Copy</button></div></div>
+              <div class="form-group"><label class="form-label">Email</label>
+                <div class="copy-row"><input class="form-input" id="cr-email" readonly /><button class="btn btn-ghost btn-sm" type="button" onclick="copyField('cr-email', this)">Copy</button></div></div>
+              <div class="form-group"><label class="form-label">Temporary password (shown only once)</label>
+                <div class="copy-row"><input class="form-input" id="cr-pass" readonly /><button class="btn btn-ghost btn-sm" type="button" onclick="copyField('cr-pass', this)">Copy</button></div></div>
+              <div class="form-group" style="margin-bottom:0"><label class="form-label">Their intake form link</label>
+                <div class="copy-row"><input class="form-input" id="cr-intake" readonly /><button class="btn btn-ghost btn-sm" type="button" onclick="copyField('cr-intake', this)">Copy</button></div></div>
+            </div>
+          </div>
+          <div class="settings-card" style="padding:0;">
+            <div style="padding:24px 24px 8px;" class="settings-title">ALL CLIENTS</div>
+            <div style="overflow-x:auto;">
+              <table class="data-table">
+                <thead><tr><th>Company</th><th>Intake link</th><th>Leads</th><th>Logins</th></tr></thead>
+                <tbody id="clients-tbody"><tr><td colspan="4" style="padding:20px;">Loading...</td></tr></tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -622,6 +701,12 @@ let state = { page:'dashboard', leadsFilter:'all', chartInstances:{} };
 // ── API HELPERS ───────────────────────────────────────────────────
 const API = '/api';
 
+// Escape text before putting it into HTML. Lead fields come from the public
+// intake form, so they must never be treated as markup.
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
 async function apiFetch(path, opts={}) {
   try {
     const res = await fetch(API + path, {
@@ -645,8 +730,8 @@ function navigate(page) {
   document.querySelectorAll('.sb-item').forEach(i => {
     if(i.getAttribute('onclick') && i.getAttribute('onclick').includes("'"+page+"'")) i.classList.add('active');
   });
-  const titles = {dashboard:'DASHBOARD',leads:'LEADS',campaigns:'CAMPAIGNS',automation:'AUTOMATION',analytics:'ANALYTICS',settings:'SETTINGS'};
-  const paths = {dashboard:'surge / overview',leads:'surge / leads',campaigns:'surge / campaigns',automation:'surge / automation',analytics:'surge / analytics',settings:'surge / settings'};
+  const titles = {dashboard:'DASHBOARD',leads:'LEADS',campaigns:'CAMPAIGNS',automation:'AUTOMATION',analytics:'ANALYTICS',settings:'SETTINGS',clients:'CLIENTS'};
+  const paths = {dashboard:'surge / overview',leads:'surge / leads',campaigns:'surge / campaigns',automation:'surge / automation',analytics:'surge / analytics',settings:'surge / settings',clients:'surge / clients'};
   document.getElementById('topbar-title').textContent = titles[page];
   document.getElementById('topbar-path').textContent = paths[page];
   state.page = page;
@@ -655,6 +740,7 @@ function navigate(page) {
   if(page==='automation') renderAutomation();
   if(page==='analytics') { setTimeout(renderAnalytics, 50); }
   if(page==='settings') renderSettings();
+  if(page==='clients') renderClients();
 }
 
 // ── CHART HELPERS ─────────────────────────────────────────────────
@@ -751,8 +837,8 @@ function renderDashCampaigns(camps) {
     const spend = c.spend || 0;
     const pct = budget > 0 ? Math.min(100, Math.round(spend/budget*100)) : 0;
     return `<tr>
-      <td class="name">${c.name}</td>
-      <td><span class="badge badge-${c.status}">${c.status}</span></td>
+      <td class="name">${esc(c.name)}</td>
+      <td><span class="badge badge-${esc(c.status)}">${esc(c.status)}</span></td>
       <td>$${spend.toLocaleString()}</td>
       <td>${c.leads ?? 0}</td>
       <td style="color:var(--amber)">$${(c.cpl||0).toFixed(2)}</td>
@@ -785,7 +871,7 @@ function makeFeedItem(item, fresh=false) {
   const area = item.area || item.city || '';
   const source = item.source || '';
   div.innerHTML = `<div style="display:flex;align-items:center;gap:8px;">
-    <div style="flex:1"><div class="feed-service">${service}</div><div class="feed-meta">${area}${area&&source?' · ':''}${source} · just now</div></div>
+    <div style="flex:1"><div class="feed-service">${esc(service)}</div><div class="feed-meta">${esc(area)}${area&&source?' · ':''}${esc(source)} · just now</div></div>
     <span class="intent ${ic}">${intent}</span>
   </div>`;
   return div;
@@ -835,17 +921,17 @@ async function renderLeadsTable() {
   document.getElementById('leads-tbody').innerHTML = data.map(l => {
     const intent = l.intent ?? l.intentScore ?? 0;
     const value = l.value ?? l.estimatedValue ?? 0;
-    const received = l.received || l.createdAt || l.timestamp || '';
+    const received = l.created_at || l.received || l.createdAt || l.timestamp || '';
     return `
     <tr>
       <td style="font-family:var(--mono);font-size:10px;color:var(--text3)">#${l.id}</td>
-      <td><div class="lead-name">${l.name||''}</div><div class="lead-phone">${l.phone||''}</div></td>
-      <td><div class="lead-service">${l.service||''}</div></td>
-      <td><div class="lead-area">${l.area||l.city||''}</div></td>
+      <td><div class="lead-name">${esc(l.name)}</div><div class="lead-phone">${esc(l.phone)}</div></td>
+      <td><div class="lead-service">${esc(l.service)}</div></td>
+      <td><div class="lead-area">${esc(l.area||l.city)}</div></td>
       <td><span class="intent ${intentClass(intent)}">${intent}</span></td>
-      <td><div class="lead-source">${l.source||''}</div></td>
+      <td><div class="lead-source">${esc(l.source)}</div></td>
       <td>
-        <select class="status-select badge badge-${l.status}" onchange="updateStatus(${l.id},this)" style="background:transparent;">
+        <select class="status-select badge badge-${esc(l.status)}" onchange="updateStatus(${Number(l.id)},this)" style="background:transparent;">
           <option value="new" ${l.status==='new'?'selected':''}>New</option>
           <option value="contacted" ${l.status==='contacted'?'selected':''}>Contacted</option>
           <option value="booked" ${l.status==='booked'?'selected':''}>Booked</option>
@@ -860,7 +946,7 @@ async function renderLeadsTable() {
           <div class="action-btn" title="Call">📞</div>
           <div class="action-btn" title="SMS">💬</div>
           <div class="action-btn" title="Email">✉</div>
-          <div class="action-btn" title="Delete" onclick="deleteLead(${l.id},this)" style="border-color:rgba(248,113,113,0.3);color:var(--red);">✕</div>
+          <div class="action-btn" title="Delete" onclick="deleteLead(${Number(l.id)},this)" style="border-color:rgba(248,113,113,0.3);color:var(--red);">✕</div>
         </div>
       </td>
     </tr>`;
@@ -919,12 +1005,12 @@ async function renderCampaigns() {
     return `<div class="camp-card">
       <div class="camp-card-header">
         <div style="flex:1;min-width:0;">
-          <div class="camp-platform">${c.platform||''}</div>
+          <div class="camp-platform">${esc(c.platform)}</div>
           ${unnamed
             ? `<input class="form-input" style="margin-top:4px;font-size:15px;font-weight:700;font-family:var(--body);letter-spacing:.02em;"
                 placeholder="Name this campaign..." id="camp-name-${c.id}"
                 onblur="saveCampName(${c.id})" onkeydown="if(event.key==='Enter')this.blur()" />`
-            : `<div class="camp-name" ondblclick="editCampName(${c.id},this)">${c.name}</div>`
+            : `<div class="camp-name" ondblclick="editCampName(${c.id},this)">${esc(c.name)}</div>`
           }
         </div>
         <div class="camp-toggle" onclick="toggleCamp(${c.id},this)" style="margin-left:16px;">
@@ -1120,7 +1206,7 @@ async function renderAnalytics() {
     const cplArr = ls.map(l=>l.cpl).filter(Boolean);
     const avgCpl = cplArr.length ? (cplArr.reduce((a,b)=>a+b,0)/cplArr.length).toFixed(2) : '—';
     return `<tr>
-      <td class="name">${src}</td>
+      <td class="name">${esc(src)}</td>
       <td>${ls.length}</td>
       <td>${cnt}</td>
       <td style="color:var(--green)">${bkd}</td>
@@ -1196,6 +1282,85 @@ function removeZip(z) { zips = zips.filter(x=>x!==z); renderSettings(); }
 function toggleInt(btn, name) {
   const item = INTEGRATIONS.find(i=>i.name===name);
   if(item) { item.connected = !item.connected; renderSettings(); }
+}
+
+// ── ACCOUNT, INTAKE LINK & CLIENTS ────────────────────────────────
+let me = null;
+const intakeUrl = slug => `${location.origin}/intake/${encodeURIComponent(slug)}`;
+
+async function loadMe() {
+  me = await apiFetch('/me');
+  if (!me) return;
+  document.getElementById('sb-clients').style.display = me.isAdmin ? '' : 'none';
+  const link = document.getElementById('set-intake-link');
+  if (link && me.company) link.value = intakeUrl(me.company.slug);
+  const acct = document.getElementById('pw-account');
+  if (acct) acct.textContent = 'Signed in as ' + me.email;
+}
+
+async function copyField(id, btn) {
+  const el = document.getElementById(id);
+  try { await navigator.clipboard.writeText(el.value); }
+  catch { el.select(); document.execCommand('copy'); }
+  const old = btn.textContent;
+  btn.textContent = 'Copied';
+  setTimeout(() => { btn.textContent = old; }, 1500);
+}
+
+function setMsg(id, text, ok) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = 'form-msg ' + (ok ? 'ok' : 'err');
+}
+
+// Sends JSON and returns { ok, data } so callers can show the server's error text.
+async function sendJSON(path, method, body) {
+  const res = await fetch(API + path, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  if (res.status === 401) { location.href = '/login'; return { ok:false, data:{} }; }
+  return { ok: res.ok, data: await res.json().catch(() => ({})) };
+}
+
+async function changePassword(btn) {
+  const current = document.getElementById('pw-current');
+  const next = document.getElementById('pw-next');
+  if (next.value.length < 12) return setMsg('pw-msg', 'New password needs 12+ characters.', false);
+  btn.disabled = true;
+  const { ok, data } = await sendJSON('/account/password', 'POST', { current: current.value, next: next.value });
+  btn.disabled = false;
+  if (ok) { current.value = ''; next.value = ''; setMsg('pw-msg', '✓ PASSWORD CHANGED', true); }
+  else setMsg('pw-msg', data.error || 'Could not change password.', false);
+}
+
+async function renderClients() {
+  const tbody = document.getElementById('clients-tbody');
+  const list = await apiFetch('/admin/companies');
+  if (!list) { tbody.innerHTML = '<tr><td colspan="4" style="padding:20px;">Could not load clients.</td></tr>'; return; }
+  tbody.innerHTML = list.map(c => `
+    <tr>
+      <td class="name">${esc(c.name)}${me && me.company && c.id === me.company.id ? ' <span class="you-tag">YOU</span>' : ''}</td>
+      <td><a class="intake-link" href="${esc(intakeUrl(c.slug))}" target="_blank" rel="noopener">/intake/${esc(c.slug)}</a></td>
+      <td>${Number(c.leads) || 0}</td>
+      <td>${(c.users || []).map(esc).join('<br>') || '—'}</td>
+    </tr>`).join('');
+}
+
+async function createClient(e) {
+  e.preventDefault();
+  const btn = document.getElementById('client-submit');
+  const name = document.getElementById('client-name');
+  const email = document.getElementById('client-email');
+  btn.disabled = true;
+  setMsg('client-msg', '', true);
+  const { ok, data } = await sendJSON('/admin/companies', 'POST', { name: name.value, ownerEmail: email.value });
+  btn.disabled = false;
+  if (!ok) return setMsg('client-msg', data.error || 'Could not create client.', false);
+  document.getElementById('cr-login').value = location.origin + '/login';
+  document.getElementById('cr-email').value = data.ownerEmail;
+  document.getElementById('cr-pass').value = data.tempPassword;
+  document.getElementById('cr-intake').value = intakeUrl(data.company.slug);
+  document.getElementById('client-result').hidden = false;
+  name.value = ''; email.value = '';
+  renderClients();
 }
 
 // ── AUTH ──────────────────────────────────────────────────────────
@@ -1300,7 +1465,7 @@ function renderNotifList() {
     <div class="notif-item ${n.read ? '' : 'unread'}">
       <div class="notif-dot ${n.read ? 'read' : ''}"></div>
       <div>
-        <div class="notif-text">${n.text}</div>
+        <div class="notif-text">${esc(n.text)}</div>
         <div class="notif-time">${timeAgo(n.time.toISOString())}</div>
       </div>
     </div>`).join('');
@@ -1397,6 +1562,7 @@ setInterval(async () => {
 initDashboard();
 initWebSocket();
 loadSidebarProfile();
+loadMe();
 </script>
 </body>
 </html>
