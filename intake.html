@@ -106,6 +106,9 @@ select option{background:var(--s2);}
       <textarea name="notes" rows="3" placeholder="Describe the issue, system age, etc..."></textarea>
     </div>
     <div class="error-msg" id="error-msg">Something went wrong. Please try again.</div>
+    <div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden;">
+      <label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+    </div>
     <button type="submit" class="btn" id="submit-btn">GET MY FREE QUOTE →</button>
     <p class="consent">By submitting, you agree that the HVAC company you're requesting service from may contact you by phone, text or email about this request. See our <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
   </form>
@@ -124,6 +127,7 @@ select option{background:var(--s2);}
 </div>
 
 <script>
+const loadedAt = Date.now();
 document.getElementById('lead-form').addEventListener('submit', async e => {
   e.preventDefault();
   const btn = document.getElementById('submit-btn');
@@ -144,6 +148,8 @@ document.getElementById('lead-form').addEventListener('submit', async e => {
     source: new URLSearchParams(location.search).get('src') || 'Web Form',
     // Which client this request is for: /intake/<company-slug>
     company: decodeURIComponent(location.pathname.split('/')[2] || '') || undefined,
+    website: fd.get('website'),
+    elapsed_ms: Date.now() - loadedAt,
     intent: fd.get('urgency') === 'emergency' ? 95 : fd.get('urgency') === 'soon' ? 80 : 68,
   };
 
@@ -153,10 +159,14 @@ document.getElementById('lead-form').addEventListener('submit', async e => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    if (!res.ok) throw new Error();
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || '');
+    }
     document.getElementById('form-card').style.display = 'none';
     document.getElementById('success-card').style.display = 'block';
-  } catch {
+  } catch (ex) {
+    err.textContent = ex.message || 'Something went wrong. Please try again.';
     err.style.display = 'block';
     btn.disabled = false;
     btn.textContent = 'GET MY FREE QUOTE →';

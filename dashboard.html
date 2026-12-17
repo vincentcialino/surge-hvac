@@ -211,6 +211,16 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
 /* CAMPAIGNS */
 .campaigns-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--border);}
 .camp-card{background:var(--s1);padding:24px;}
+.new-camp{margin-bottom:24px;animation:campIn .35s cubic-bezier(.34,1.56,.64,1);}
+@keyframes campIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
+.new-camp-fields{display:grid;grid-template-columns:2fr 2fr 1fr;gap:0 16px;}
+.camp-link{margin-top:16px;padding-top:14px;border-top:1px solid var(--border);}
+.camp-link .form-label{margin-bottom:6px;}
+.camp-remove{background:none;border:none;padding:4px 0;margin-top:12px;font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);cursor:pointer;transition:opacity .15s;}
+.camp-remove:hover{color:var(--red);}
+.camp-remove:focus-visible{outline:2px solid var(--amber);outline-offset:2px;}
+.camp-remove:active{opacity:.6;}
+.camp-empty{background:var(--s1);grid-column:1/-1;padding:32px 24px;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--text3);}
 .camp-card-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;}
 .camp-platform{font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--text3);margin-bottom:4px;}
 .camp-name{font-family:var(--body);font-size:20px;font-weight:700;color:var(--text);letter-spacing:.02em;}
@@ -311,6 +321,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
   .kpi-value{font-size:34px;}
   .dash-row-2{grid-template-columns:1fr;}
   .campaigns-grid{grid-template-columns:1fr;}
+  .new-camp-fields{grid-template-columns:1fr;}
   .camp-metrics{grid-template-columns:repeat(2,1fr);row-gap:14px;}
   .analytics-grid,.analytics-row{grid-template-columns:1fr;}
   .settings-grid{grid-template-columns:1fr;}
@@ -534,7 +545,24 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
             <div class="page-title">CAMPAIGNS</div>
             <div class="page-sub">MANAGE YOUR ACTIVE LEAD ACQUISITION CHANNELS</div>
           </div>
-          <button class="btn btn-primary">+ New Campaign</button>
+          <button class="btn btn-primary" id="new-camp-btn" type="button" onclick="toggleNewCamp()" aria-expanded="false" aria-controls="new-camp-panel">+ New Campaign</button>
+        </div>
+        <div class="settings-card new-camp" id="new-camp-panel" hidden>
+          <div class="settings-title">NEW CAMPAIGN</div>
+          <div class="hint">Each campaign gets its own link to your request form. Use that link in the ad, and every request that comes through it is counted here.</div>
+          <form id="new-camp-form" onsubmit="createCampaign(event)">
+            <div class="new-camp-fields">
+              <div class="form-group"><label class="form-label" for="nc-name">Campaign name</label><input class="form-input" id="nc-name" placeholder="Summer AC tune-up" maxlength="80" required /></div>
+              <div class="form-group"><label class="form-label" for="nc-platform">Where it runs</label><input class="form-input" id="nc-platform" list="nc-platforms" placeholder="Google Search" maxlength="40" required />
+                <datalist id="nc-platforms"><option value="Google LSA"><option value="Google Search"><option value="Meta Ads"><option value="Nextdoor"><option value="Yelp"><option value="Flyer / Door Hanger"><option value="Truck Wrap"><option value="Website"></datalist></div>
+              <div class="form-group"><label class="form-label" for="nc-budget">Monthly budget ($)</label><input class="form-input" id="nc-budget" type="number" min="0" step="1" inputmode="numeric" placeholder="0" /></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+              <button class="btn btn-primary" type="submit" id="nc-submit">Create Campaign</button>
+              <button class="btn btn-ghost" type="button" onclick="toggleNewCamp(false)">Cancel</button>
+              <span class="form-msg" id="nc-msg" role="status"></span>
+            </div>
+          </form>
         </div>
         <div class="campaigns-grid" id="campaigns-grid"></div>
       </div>
@@ -1001,9 +1029,61 @@ async function deleteLead(id, btn) {
 }
 
 // ── CAMPAIGNS ─────────────────────────────────────────────────────
+// The intake link for a campaign: requests through it are tagged with the
+// campaign's platform, which is how the server counts them.
+function campLink(c) {
+  const base = me?.company ? intakeUrl(me.company.slug) : `${location.origin}/intake`;
+  return `${base}?src=${encodeURIComponent(c.platform || '')}`;
+}
+
+function toggleNewCamp(force) {
+  const panel = document.getElementById('new-camp-panel');
+  const open = typeof force === 'boolean' ? force : panel.hidden;
+  panel.hidden = !open;
+  document.getElementById('new-camp-btn').setAttribute('aria-expanded', String(open));
+  if (open) document.getElementById('nc-name').focus();
+  else { document.getElementById('new-camp-form').reset(); setMsg('nc-msg', '', true); }
+}
+
+async function createCampaign(e) {
+  e.preventDefault();
+  const btn = document.getElementById('nc-submit');
+  btn.disabled = true;
+  try {
+    const res = await fetch(API + '/campaigns', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: document.getElementById('nc-name').value,
+        platform: document.getElementById('nc-platform').value,
+        budget: document.getElementById('nc-budget').value,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return setMsg('nc-msg', data.error || 'Could not create the campaign.', false);
+    toggleNewCamp(false);
+    renderCampaigns();
+  } catch {
+    setMsg('nc-msg', 'Could not reach the server.', false);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function removeCampaign(id, name) {
+  if (!confirm(`Remove the campaign "${name || 'unnamed'}"? Its leads stay on the Leads page.`)) return;
+  await apiFetch('/campaigns/' + id, { method: 'DELETE' });
+  renderCampaigns();
+}
+
 async function renderCampaigns() {
+  if (!me) await loadMe();
   const camps = await apiFetch('/campaigns') || [];
-  document.getElementById('campaigns-grid').innerHTML = camps.map(c => {
+  const grid = document.getElementById('campaigns-grid');
+  if (!camps.length) {
+    grid.innerHTML = '<div class="camp-empty">No campaigns yet. Click + New Campaign to add one.</div>';
+    return;
+  }
+  grid.innerHTML = camps.map(c => {
     const budget  = c.budget || 0;
     const spend   = c.spend  || 0;
     const pct     = budget > 0 ? Math.min(100, Math.round(spend/budget*100)) : 0;
@@ -1037,8 +1117,13 @@ async function renderCampaigns() {
               <span>BUDGET UTILIZED</span><span>${pct}%</span>
             </div>
             <div class="camp-progress"><div class="camp-progress-fill" style="width:${pct}%"></div></div>
+          </div>
+          <div class="camp-link">
+            <label class="form-label" for="camp-link-${c.id}">Link to use in this ad</label>
+            <div class="copy-row"><input class="form-input" id="camp-link-${c.id}" readonly value="${esc(campLink(c))}" /><button class="btn btn-ghost btn-sm" type="button" onclick="copyField('camp-link-${c.id}', this)">Copy</button></div>
           </div>`
       }
+      <button class="camp-remove" type="button" onclick="removeCampaign(${c.id}, ${esc(JSON.stringify(c.name || ''))})">Remove campaign</button>
     </div>`;
   }).join('');
 }

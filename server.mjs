@@ -264,6 +264,22 @@ function recordFailure(ip) {
   else loginFailures.set(ip, { count: 1, resetAt: Date.now() + FAIL_WINDOW });
 }
 
+// Intake form limits: a real homeowner sends one or two requests, not dozens.
+const MIN_FILL_MS = 3000;
+const LEAD_LIMIT = 8, LEAD_WINDOW = 60 * 60 * 1000;
+const leadPosts = new Map();
+function tooManyLeads(ip) {
+  const now = Date.now();
+  const p = leadPosts.get(ip);
+  if (!p || now > p.resetAt) { leadPosts.set(ip, { count: 1, resetAt: now + LEAD_WINDOW }); return false; }
+  return ++p.count > LEAD_LIMIT;
+}
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, p] of leadPosts) if (now > p.resetAt) leadPosts.delete(ip);
+  for (const [ip, f] of loginFailures) if (now > f.resetAt) loginFailures.delete(ip);
+}, 10 * 60 * 1000).unref();
+
 // ── WEBSOCKET ─────────────────────────────────────────────────────
 const app = express();
 const server = createServer(app);
@@ -484,8 +500,36 @@ app.get('/api/leads/trend', async (req, res) => {
 // link (/intake/<slug>); otherwise a logged-in user's own company; otherwise
 // the home company, so the original /intake link keeps working.
 app.post('/api/leads', async (req, res) => {
-  const { name, phone, email, service, area, zip, source, intent, notes, value, company } = req.body;
+  // Spam checks, only for public (not logged-in) submissions.
+  const loggedIn = await getSessionUser(req.headers.cookie).catch(() => null);
+  if (!loggedIn) {
+    // Hidden "website" field: people never see it, bots fill it in.
+    // Elapsed time: the page records when it loaded; bots submit instantly.
+    // Both get a fake success so the bot doesn't learn to adapt.
+    const elapsed = Number(req.body.elapsed_ms);
+    if (req.body.website || !(elapsed >= MIN_FILL_MS)) {
+      return res.status(201).json({ ok: true });
+    }
+    if (tooManyLeads(req.ip)) {
+      return res.status(429).json({ error: 'Too many requests from this connection. Please call instead or try again later.' });
+    }
+  }
+
+  const clip = (v, n) => String(v ?? '').trim().slice(0, n);
+  const name  = clip(req.body.name, 100);
+  const phone = clip(req.body.phone, 30);
+  const email = clip(req.body.email, 120);
+  const service = clip(req.body.service, 60);
+  const area  = clip(req.body.area, 80);
+  const zip   = clip(req.body.zip, 10);
+  const source = clip(req.body.source, 40);
+  const notes = clip(req.body.notes, 2000);
+  const { intent, value, company } = req.body;
   if (!name) return res.status(400).json({ error: 'name is required' });
+  if (!loggedIn && (phone.match(/\d/g) || []).length < 7) {
+    return res.status(400).json({ error: 'Please enter a valid phone number.' });
+  }
+  if (/https?:\/\/|www\./i.test(name)) return res.status(201).json({ ok: true }); // links in a name = spam
 
   let companyId;
   if (company) {
@@ -493,8 +537,7 @@ app.post('/api/leads', async (req, res) => {
     if (!c) return res.status(400).json({ error: 'unknown company' });
     companyId = c.id;
   } else {
-    const user = await getSessionUser(req.headers.cookie);
-    companyId = user ? user.companyId : HOME_COMPANY_ID;
+    companyId = loggedIn ? loggedIn.companyId : HOME_COMPANY_ID;
   }
 
   const intentScore = parseInt(intent) || calcIntent(service, source);
@@ -555,6 +598,27 @@ app.patch('/api/campaigns/:id', async (req, res) => {
   if (budget !== undefined) await pool.query('UPDATE campaigns SET budget = $1 WHERE id = $2 AND company_id = $3', [budget, id, cid]);
   if (spend  !== undefined) await pool.query('UPDATE campaigns SET spend  = $1 WHERE id = $2 AND company_id = $3', [spend,  id, cid]);
   res.json(await q1('SELECT * FROM campaigns WHERE id = $1 AND company_id = $2', [id, cid]));
+});
+
+// A lead counts toward a campaign when its intake link has ?src=<platform>.
+app.post('/api/campaigns', async (req, res) => {
+  const name     = String(req.body.name || '').trim().slice(0, 80);
+  const platform = String(req.body.platform || '').trim().slice(0, 40);
+  const budget   = Math.max(0, Number(req.body.budget) || 0);
+  if (!name)     return res.status(400).json({ error: 'Give the campaign a name.' });
+  if (!platform) return res.status(400).json({ error: 'Say where the campaign runs.' });
+  const camp = await q1(`
+    INSERT INTO campaigns (company_id, name, platform, status, budget)
+    VALUES ($1, $2, $3, 'active', $4) RETURNING *
+  `, [req.user.companyId, name, platform, budget]);
+  res.status(201).json(camp);
+});
+
+app.delete('/api/campaigns/:id', async (req, res) => {
+  const gone = await q1('DELETE FROM campaigns WHERE id = $1 AND company_id = $2 RETURNING id',
+    [parseInt(req.params.id), req.user.companyId]);
+  if (!gone) return res.status(404).json({ error: 'not found' });
+  res.json({ ok: true });
 });
 
 // ── SETTINGS API ─────────────────────────────────────────────────
